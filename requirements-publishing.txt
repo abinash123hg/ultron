@@ -1,0 +1,7 @@
+# Optional YouTube publishing dependencies
+google-api-python-client>=2.120
+google-auth-oauthlib>=1.2
+google-auth-httplib2>=0.2
+# Optional offline microphone recognition
+vosk>=0.3.45
+sounddevice>=0.4.6
