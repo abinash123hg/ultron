@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ULTRON Studio</title><style>
+:root{color-scheme:dark;font-family:Segoe UI,Arial;background:#080c12;color:#edf3f8}*{box-sizing:border-box}
+body{margin:0}main{max-width:980px;margin:auto;padding:28px 18px}h1{letter-spacing:.14em}
+.panel{background:#101821;border:1px solid #283644;border-radius:14px;padding:18px;margin:14px 0}
+input,select{width:100%;padding:11px;border-radius:8px;border:1px solid #3a4a5b;background:#091019;color:#fff;margin:7px 0}
+button{padding:10px 14px;border:0;border-radius:8px;background:#dbe8f2;color:#101820;font-weight:700;margin:4px;cursor:pointer}
+button.alt{background:#263646;color:#eef5fb}.muted{color:#9aabba;font-size:13px}.item{border-top:1px solid #2a3541;padding:12px 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#d2dfeb}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:700px){.row{grid-template-columns:1fr}}
+</style></head><body><main>
+<h1>ULTRON STUDIO</h1><p class="muted">Local production · Hindi narration · 9:16 MP4 · approval-based publishing</p>
+<div class="panel"><h3>1. Drafts</h3><button onclick="load()">Refresh</button><div id="drafts" class="muted">Loading…</div></div>
+<div class="panel"><h3>2. Render selected draft</h3><input id="draftId" type="number" min="1" placeholder="Draft ID">
+<button onclick="render()">Generate Hindi voice + MP4</button><div id="renderResult" class="muted"></div></div>
+<div class="panel"><h3>3. Review and approve</h3><input id="videoId" type="number" min="1" placeholder="Rendered video ID">
+<button onclick="approve()">Approve this exact video</button><div id="approveResult" class="muted"></div></div>
+<div class="panel"><h3>4. YouTube upload</h3><p class="muted">Uploads are private by default. OAuth credentials are required. Public visibility should only be selected after review.</p>
+<input id="ytVideoId" type="number" min="1" placeholder="Approved video ID"><input id="ytTitle" placeholder="Video title"><input id="ytDescription" placeholder="Description and source credits">
+<select id="ytPrivacy"><option value="private">Private (recommended)</option><option value="unlisted">Unlisted</option><option value="public">Public (explicit approval)</option></select>
+<button onclick="youtube()">Upload approved video</button><div id="ytResult" class="muted"></div></div>
+<div class="panel"><h3>5. Instagram Reel</h3><p class="muted">Requires eligible professional account permissions and a public HTTPS media URL that Meta can fetch.</p>
+<input id="igVideoId" type="number" min="1" placeholder="Approved video ID"><input id="igUrl" placeholder="HTTPS MP4 URL hosted by you"><input id="igCaption" placeholder="Caption and source credits">
+<button onclick="instagram()">Publish approved Reel</button><div id="igResult" class="muted"></div></div>
+<div class="panel"><h3>Rendered videos</h3><div id="videos" class="muted">Loading…</div></div>
+<p class="muted">Keep ULTRON bound to 127.0.0.1. Never paste tokens or passwords into this page. Keep credentials only in the local .env file. Use media and voice models with appropriate licenses.</p>
+</main><script>
+async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const d=await r.json();if(!r.ok)throw new Error(d.error||'Request failed');return d}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function load(){try{const d=await api('/api/status');document.getElementById('drafts').innerHTML=d.drafts.map(x=>'<div class="item">#'+x.id+' — '+esc(x.topic)+' <button class="alt" onclick="document.getElementById(\'draftId\').value='+x.id+'">Select</button></div>').join('')||'No drafts. Generate one on the main dashboard.';document.getElementById('videos').innerHTML=(d.videos||[]).map(x=>'<div class="item">Video #'+x.id+' · Draft #'+x.draft_id+' · '+esc(x.status)+' · '+esc(x.video_path)+'</div>').join('')||'No rendered videos yet.'}catch(e){document.getElementById('drafts').textContent=e.message}}
+async function render(){try{const d=await api('/api/produce',{draft_id:Number(document.getElementById('draftId').value)});document.getElementById('renderResult').textContent='Rendered video #'+d.id+' at '+d.video_path;document.getElementById('videoId').value=d.id;document.getElementById('ytVideoId').value=d.id;document.getElementById('igVideoId').value=d.id;load()}catch(e){document.getElementById('renderResult').textContent=e.message}}
+async function approve(){try{const d=await api('/api/approve',{video_id:Number(document.getElementById('videoId').value)});document.getElementById('approveResult').textContent=d.message;load()}catch(e){document.getElementById('approveResult').textContent=e.message}}
+async function youtube(){try{const d=await api('/api/publish/youtube',{video_id:Number(document.getElementById('ytVideoId').value),title:document.getElementById('ytTitle').value,description:document.getElementById('ytDescription').value,privacy_status:document.getElementById('ytPrivacy').value});document.getElementById('ytResult').textContent=JSON.stringify(d)}catch(e){document.getElementById('ytResult').textContent=e.message}}
+async function instagram(){try{const d=await api('/api/publish/instagram',{video_id:Number(document.getElementById('igVideoId').value),video_url:document.getElementById('igUrl').value,caption:document.getElementById('igCaption').value});document.getElementById('igResult').textContent=JSON.stringify(d)}catch(e){document.getElementById('igResult').textContent=e.message}}
+load();
+</script></body></html>
