@@ -1,0 +1,2 @@
+# Core ULTRON currently uses the Python standard library.
+# Optional integrations can be added as separate extras later.
