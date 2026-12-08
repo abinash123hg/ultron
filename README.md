@@ -1,80 +1,64 @@
 # ULTRON
 
-**A local-first personal AI assistant and daily technology-video production system for Windows.**
+**A local-first personal assistant and daily technology-video production system for Windows.**
 
-ULTRON is designed for modest hardware (starting with 8 GB RAM) and avoids paid AI inference APIs. It uses Ollama when available, SQLite for local state, RSS for news discovery, and FFmpeg for video assembly.
+ULTRON is designed for modest hardware (starting with 8 GB RAM) and avoids paid AI inference APIs. It uses Ollama when available, SQLite for local state, RSS for news discovery, Piper for Hindi narration, and FFmpeg for vertical MP4 assembly.
 
-## Current status
+## Features
 
-This repository is an initial, safe foundation — not a finished autonomous publisher.
-
-- Local dashboard and task runner
-- Local SQLite task/history storage
-- RSS-based AI/technology topic discovery
-- Optional Ollama-powered English scripts
-- Hindi narration integration point (Piper is optional)
-- FFmpeg video assembly from user-provided media
-- Windows Task Scheduler setup helper
-- Publishing adapters are intentionally gated until the account owner configures official platform credentials and consent
+- Local dashboard and SQLite history
+- RSS technology-news research
+- Optional Ollama-powered script drafts
+- Hindi narration through a separately installed Piper voice model
+- 9:16 MP4 rendering with timed subtitles through FFmpeg
+- Studio page for reviewing drafts, rendering, approval and publishing actions
+- YouTube Data API OAuth upload adapter (private by default)
+- Instagram Graph API Reels adapter (requires a publicly reachable HTTPS MP4 URL)
+- Optional offline Vosk voice-command listener with a strict allowlist
+- Windows daily task scheduling
 
 ## Requirements
 
-- Windows 10/11
-- Python 3.11+
-- Optional: Ollama with a small model such as `qwen2.5:1.5b`
-- Optional: FFmpeg on PATH
-- Optional: Piper TTS and a compatible Hindi voice model
+- Windows 10/11 and Python 3.11+
+- Optional Ollama with a small model such as qwen2.5:1.5b
+- FFmpeg and FFprobe on PATH
+- Piper executable and a compatible Hindi ONNX voice model
+- Optional Vosk model and sounddevice for microphone commands
 
-No paid AI API key is required. RSS discovery needs an internet connection. Local model inference and local video assembly can run on-device.
+No paid AI inference API is required. RSS research and platform publishing need internet access. TTS and video rendering are local. Model files and optional publishing dependencies are not bundled to conserve disk space.
 
 ## Quick start
 
 1. Open Command Prompt in this repository.
-2. Create and activate a virtual environment:
+2. Run setup.bat.
+3. Run run.bat.
+4. Open http://127.0.0.1:8765 for the dashboard.
+5. Open http://127.0.0.1:8765/studio for video production and publishing controls.
 
-   ```bat
-   py -3 -m venv .venv
-   .venv\Scripts\activate
-   ```
+## Video production setup
 
-3. Install dependencies:
+Read STUDIO.md. Install FFmpeg and Piper, download a Hindi voice model whose license permits your use, then set PIPER_MODEL in your local .env. Generate a script with a HINDI VOICEOVER section. The Studio page can render a 1080x1920 MP4 and SRT captions. Without a user-supplied background video it uses a generated grid background; no copyrighted music or stock footage is bundled.
 
-   ```bat
-   python -m pip install -r requirements.txt
-   ```
+## Daily automation
 
-4. Copy configuration:
-
-   ```bat
-   copy .env.example .env
-   ```
-
-5. Start ULTRON:
-
-   ```bat
-   python app.py
-   ```
-
-6. Open http://127.0.0.1:8765
-
-## First milestone
-
-Use **Research topics** to collect candidate stories, then **Generate script** to draft a short. Review factual claims and media rights before rendering or publishing.
+Run install_daily_task.bat to schedule a daily 9:00 AM research and draft job. If Piper, its Hindi model and FFmpeg are configured, the daily job also renders an MP4 and places it in the local review queue. It does not publish unattended.
 
 ## Publishing
 
-YouTube publishing requires a Google Cloud project, YouTube Data API access, and OAuth consent. Instagram publishing requires an eligible professional account, Meta app permissions, and a media URL accessible to Meta. These are platform requirements, not paid AI APIs.
+YouTube requires a Google Cloud project, YouTube Data API v3 and OAuth consent. ULTRON uploads privately by default; a different visibility setting requires an explicit per-video approval.
 
-ULTRON does not bypass platform authentication, quotas, or publishing rules. Publishing remains disabled until credentials are deliberately configured. Keep tokens private and never commit them.
+Instagram Reels require an eligible professional account, Meta permissions and an HTTPS media URL that Meta can fetch. A local file path or localhost URL is not enough. See STUDIO.md.
 
-## Safety and rights
+Platform account age, eligibility and developer requirements still apply. ULTRON does not bypass authentication, quotas or platform rules.
 
-- Review news claims against original sources.
-- Use media you created, licensed, or have permission to use.
-- Do not automate engagement, spam, or platform-rule evasion.
-- Start with a local draft/approval queue before enabling scheduled publishing.
-- Never commit OAuth tokens, passwords, or personal account data.
+## Security and media rights
 
-## Roadmap
+- Keep OAuth client files, tokens and .env out of Git.
+- Use only videos, images, voices and music that you own or are licensed to use.
+- Verify news claims and preserve source credits.
+- Public posting is never triggered by the daily scheduler; review and approve each video.
+- The local dashboard binds to 127.0.0.1 by default. Do not expose it to the public internet.
 
-See [ROADMAP.md](ROADMAP.md) for staged implementation.
+## Tests
+
+Run: python -m unittest discover -s tests -v
