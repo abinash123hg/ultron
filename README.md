@@ -1,64 +1,77 @@
 # ULTRON
 
-**A local-first personal assistant and daily technology-video production system for Windows.**
+**Local-first personal assistant and daily technology-video production system for Windows.**
 
-ULTRON is designed for modest hardware (starting with 8 GB RAM) and avoids paid AI inference APIs. It uses Ollama when available, SQLite for local state, RSS for news discovery, Piper for Hindi narration, and FFmpeg for vertical MP4 assembly.
+ULTRON uses Ollama for script drafting, SQLite for local history, RSS for research, Piper for Hindi narration, FFmpeg for MP4 assembly, and optionally ComfyUI with a locally installed video-diffusion model for genuine AI-generated clips.
 
 ## Features
 
-- Local dashboard and SQLite history
-- RSS technology-news research
+- Local dashboard, SQLite history and RSS technology research
 - Optional Ollama-powered script drafts
-- Hindi narration through a separately installed Piper voice model
-- 9:16 MP4 rendering with timed subtitles through FFmpeg
-- Studio page for reviewing drafts, rendering, approval and publishing actions
-- YouTube Data API OAuth upload adapter (private by default)
-- Instagram Graph API Reels adapter (requires a publicly reachable HTTPS MP4 URL)
-- Optional offline Vosk voice-command listener with a strict allowlist
+- Hindi narration with Piper
+- Optional genuine text-to-video generation through a local ComfyUI API workflow
+- 9:16 MP4 assembly with narration and timed subtitles
+- Video Studio review and approval queue
+- Official YouTube OAuth and Instagram Graph API adapters
+- Offline allowlisted Vosk voice commands
 - Windows daily task scheduling
-
-## Requirements
-
-- Windows 10/11 and Python 3.11+
-- Optional Ollama with a small model such as qwen2.5:1.5b
-- FFmpeg and FFprobe on PATH
-- Piper executable and a compatible Hindi ONNX voice model
-- Optional Vosk model and sounddevice for microphone commands
-
-No paid AI inference API is required. RSS research and platform publishing need internet access. TTS and video rendering are local. Model files and optional publishing dependencies are not bundled to conserve disk space.
+- Claude Code plugin with skills, slash commands and a media-engineering agent
 
 ## Quick start
 
 1. Open Command Prompt in this repository.
-2. Run setup.bat.
-3. Run run.bat.
-4. Open http://127.0.0.1:8765 for the dashboard.
-5. Open http://127.0.0.1:8765/studio for video production and publishing controls.
+2. Run `setup.bat`.
+3. Run `run.bat`.
+4. Open http://127.0.0.1:8765 and http://127.0.0.1:8765/studio.
 
-## Video production setup
+## Real AI video generation (optional local backend)
 
-Read STUDIO.md. Install FFmpeg and Piper, download a Hindi voice model whose license permits your use, then set PIPER_MODEL in your local .env. Generate a script with a HINDI VOICEOVER section. The Studio page can render a 1080x1920 MP4 and SRT captions. Without a user-supplied background video it uses a generated grid background; no copyrighted music or stock footage is bundled.
+ULTRON now supports a local ComfyUI backend. ComfyUI runs on your PC; ULTRON sends a prompt to its local HTTP API, waits for the generated video, then adds Piper Hindi narration and captions with FFmpeg.
+
+1. Install and start ComfyUI locally.
+2. Install a compatible video-generation workflow/model that your exact GPU, VRAM, RAM and disk can support.
+3. Export the workflow using **Save (API Format)**.
+4. Save it as `workflows/comfyui_api_workflow.json` (the example JSON is only a placeholder).
+5. Open the API workflow JSON and identify the text-prompt node ID and its input key.
+6. Set `ULTRON_VIDEO_BACKEND=comfyui`, `COMFYUI_PROMPT_NODE_ID` and any optional negative-prompt node settings in your local `.env`.
+7. Start ComfyUI, then start ULTRON. Render from Video Studio.
+
+The adapter uses only the local ComfyUI endpoint; it does not call a paid generation API. The video model weights are not bundled or downloaded automatically. A reachable ComfyUI server alone does not mean a video model is installed: the workflow must include real video-generation nodes and a video output node.
+
+**Hardware reality:** 8 GB system RAM and less than 10 GB free disk are severe constraints for modern text-to-video diffusion models. Your NVIDIA GPU model and VRAM are not yet known, so no specific diffusion model can honestly be guaranteed to run. Do not download multi-gigabyte model packs until you have checked the exact GPU/VRAM and remaining disk. When ComfyUI is not configured, the existing lightweight template renderer remains available, but it is not AI video generation.
+
+## Hindi voice and MP4
+
+Install FFmpeg/FFprobe and Piper separately. Download a Hindi Piper ONNX model whose license permits your use, then configure `PIPER_MODEL` in `.env`. No model weights are committed to Git.
 
 ## Daily automation
 
-Run install_daily_task.bat to schedule a daily 9:00 AM research and draft job. If Piper, its Hindi model and FFmpeg are configured, the daily job also renders an MP4 and places it in the local review queue. It does not publish unattended.
+Run `install_daily_task.bat` to schedule daily research and draft creation. If the local Piper voice and selected video backend are configured, ULTRON can render a video into the local review queue. The scheduler does not publish unattended.
+
+## Claude Code plugin
+
+This repository contains a Claude Code plugin at its root:
+
+- `.claude-plugin/plugin.json`
+- `skills/ultron-ai-video/SKILL.md`
+- `skills/ultron-daily-shorts/SKILL.md`
+- `skills/ultron-safe-publishing/SKILL.md`
+- `commands/` and `agents/`
+
+From the repository root, run `claude --plugin-dir .` to load the local plugin for a Claude Code session. The `/ultron-create-short` command and ULTRON skills are then available. This requires Claude Code to be installed separately. It is not a plugin for the Claude.ai chat website.
 
 ## Publishing
 
-YouTube requires a Google Cloud project, YouTube Data API v3 and OAuth consent. ULTRON uploads privately by default; a different visibility setting requires an explicit per-video approval.
+YouTube requires a Google Cloud project, YouTube Data API v3 and OAuth consent. Uploads default to private. Instagram Reels require an eligible professional account, Meta permissions and a publicly accessible HTTPS video URL. See `STUDIO.md`.
 
-Instagram Reels require an eligible professional account, Meta permissions and an HTTPS media URL that Meta can fetch. A local file path or localhost URL is not enough. See STUDIO.md.
+## Security and rights
 
-Platform account age, eligibility and developer requirements still apply. ULTRON does not bypass authentication, quotas or platform rules.
-
-## Security and media rights
-
-- Keep OAuth client files, tokens and .env out of Git.
-- Use only videos, images, voices and music that you own or are licensed to use.
-- Verify news claims and preserve source credits.
-- Public posting is never triggered by the daily scheduler; review and approve each video.
-- The local dashboard binds to 127.0.0.1 by default. Do not expose it to the public internet.
+- Keep OAuth client files, tokens and `.env` out of Git.
+- Use only video, image, voice and music assets you own or are licensed to use.
+- Verify news claims and retain source credits.
+- Require explicit per-video approval before publishing.
+- Keep the dashboard bound to `127.0.0.1`; do not expose it publicly.
 
 ## Tests
 
-Run: python -m unittest discover -s tests -v
+Run `python -m unittest discover -s tests -v`.
