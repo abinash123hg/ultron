@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from media_pipeline import render_short
-from comfyui_video import generate_and_render_short
+from ai_video_pipeline import generate_and_render_short
 from publishing import upload_youtube, publish_instagram_reel
 
 ROOT = Path(__file__).resolve().parent
