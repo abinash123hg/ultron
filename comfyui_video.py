@@ -59,7 +59,12 @@ def generate_video(prompt: str, workflow_path: str | Path, output_dir: str | Pat
             raise ValueError(f"Negative prompt input {negative_prompt_input!r} not found.")
         neg["inputs"][negative_prompt_input] = negative_prompt
 
-    # Refuse to queue a heavy model when free system RAM/VRAM is already low.\n    check_resource_budget(\n        min_free_ram_gb=float(os.getenv("ULTRON_MIN_FREE_RAM_GB", "3.0")),\n        min_free_vram_gb=float(os.getenv("ULTRON_MIN_FREE_VRAM_GB", "1.25")),\n    )\n    queued = _request(base_url, "/prompt", {"prompt": workflow}, timeout=30)
+    # Refuse to queue a heavy model when free system RAM/VRAM is already low.
+    check_resource_budget(
+        min_free_ram_gb=float(os.getenv("ULTRON_MIN_FREE_RAM_GB", "3.0")),
+        min_free_vram_gb=float(os.getenv("ULTRON_MIN_FREE_VRAM_GB", "1.25")),
+    )
+    queued = _request(base_url, "/prompt", {"prompt": workflow}, timeout=30)
     prompt_id = queued.get("prompt_id")
     if not prompt_id:
         raise RuntimeError(f"ComfyUI did not return prompt_id: {queued}")
