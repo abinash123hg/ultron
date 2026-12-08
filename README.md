@@ -1,15 +1,15 @@
 # ULTRON
 
-**Local-first personal assistant and daily technology-video production system for Windows.**
+**Local-first personal assistant and daily technology-video production system.**
 
-ULTRON uses Ollama for script drafting, SQLite for local history, RSS for research, Piper for Hindi narration, FFmpeg for MP4 assembly, and optionally ComfyUI with a locally installed video-diffusion model for genuine AI-generated clips.
+ULTRON uses Ollama for script drafting, SQLite for local history, RSS for research, Piper for Hindi narration, FFmpeg for MP4 assembly, and ComfyUI with a compatible video-diffusion model for genuine AI-generated clips.
 
 ## Features
 
 - Local dashboard, SQLite history and RSS technology research
 - Optional Ollama-powered script drafts
 - Hindi narration with Piper
-- Optional genuine text-to-video generation through a local ComfyUI API workflow
+- Genuine text-to-video generation through a ComfyUI API workflow
 - 9:16 MP4 assembly with narration and timed subtitles
 - Video Studio review and approval queue
 - Official YouTube OAuth and Instagram Graph API adapters
@@ -19,26 +19,33 @@ ULTRON uses Ollama for script drafting, SQLite for local history, RSS for resear
 
 ## Quick start
 
-1. Open Command Prompt in this repository.
+1. Open a terminal in this repository.
 2. Run `setup.bat`.
 3. Run `run.bat`.
 4. Open http://127.0.0.1:8765 and http://127.0.0.1:8765/studio.
 
-## Real AI video generation (optional local backend)
+## Where video generation runs
 
-ULTRON now supports a local ComfyUI backend. ComfyUI runs on your PC; ULTRON sends a prompt to its local HTTP API, waits for the generated video, then adds Piper Hindi narration and captions with FFmpeg.
+Claude Code is the workflow/orchestration interface; it is not itself a video-diffusion GPU. The actual video model must run on a machine or hosted GPU service that ULTRON can reach. The Claude Code plugin does not make Claude.ai chat or a Claude cloud session automatically provide a free GPU.
 
-1. Install and start ComfyUI locally.
-2. Install a compatible video-generation workflow/model that your exact GPU, VRAM, RAM and disk can support.
+ULTRON currently integrates with a **ComfyUI HTTP API backend**. The adapter defaults to `http://127.0.0.1:8188`, which means the same machine as the ULTRON process. A remote backend is only usable if you deliberately configure a reachable endpoint and secure it appropriately; the current adapter does not implement remote authentication. Do not expose an unauthenticated ComfyUI server to the public internet.
+
+To configure a local ComfyUI backend:
+
+1. Install and start ComfyUI.
+2. Install a video-generation workflow/model compatible with the actual GPU, VRAM, RAM and disk.
 3. Export the workflow using **Save (API Format)**.
-4. Save it as `workflows/comfyui_api_workflow.json` (the example JSON is only a placeholder).
-5. Open the API workflow JSON and identify the text-prompt node ID and its input key.
-6. Set `ULTRON_VIDEO_BACKEND=comfyui`, `COMFYUI_PROMPT_NODE_ID` and any optional negative-prompt node settings in your local `.env`.
-7. Start ComfyUI, then start ULTRON. Render from Video Studio.
+4. Save it as `workflows/comfyui_api_workflow.json`.
+5. Set `ULTRON_VIDEO_BACKEND=comfyui`, `COMFYUI_URL`, `COMFYUI_PROMPT_NODE_ID` and any optional negative-prompt node settings in `.env`.
+6. Start ComfyUI, then ULTRON. Render from Video Studio.
 
-The adapter uses only the local ComfyUI endpoint; it does not call a paid generation API. The video model weights are not bundled or downloaded automatically. A reachable ComfyUI server alone does not mean a video model is installed: the workflow must include real video-generation nodes and a video output node.
+The checked-in `workflows/comfyui_api_workflow.example.json` is a placeholder, not a runnable workflow. Model weights are not bundled or downloaded automatically. A reachable ComfyUI server does not prove a video model is installed: the workflow must contain real video-generation nodes and a video output node.
 
-**Hardware reality:** 8 GB system RAM and less than 10 GB free disk are severe constraints for modern text-to-video diffusion models. Your NVIDIA GPU model and VRAM are not yet known, so no specific diffusion model can honestly be guaranteed to run. Do not download multi-gigabyte model packs until you have checked the exact GPU/VRAM and remaining disk. When ComfyUI is not configured, the existing lightweight template renderer remains available, but it is not AI video generation.
+### Hardware note for the currently reported PC
+
+Reported hardware: **NVIDIA RTX 3050 Laptop GPU with 6 GB VRAM and 15.6 GB system RAM**. Available disk space was previously reported as under 10 GB. This is a tight configuration for modern text-to-video diffusion. No specific model or render time is guaranteed to work within 6 GB VRAM or finish in five minutes. Do not download large model packs until disk space and exact workflow requirements are checked.
+
+ULTRON must report a missing/incompatible model rather than pretending a static background is AI-generated video. The lightweight template renderer is not AI video generation.
 
 ## Hindi voice and MP4
 
@@ -58,7 +65,7 @@ This repository contains a Claude Code plugin at its root:
 - `skills/ultron-safe-publishing/SKILL.md`
 - `commands/` and `agents/`
 
-From the repository root, run `claude --plugin-dir .` to load the local plugin for a Claude Code session. The `/ultron-create-short` command and ULTRON skills are then available. This requires Claude Code to be installed separately. It is not a plugin for the Claude.ai chat website.
+From the repository root, run `claude --plugin-dir .` to load the plugin for a Claude Code session. This requires Claude Code to be installed separately. The plugin can orchestrate work in the environment where Claude Code is running, but the ComfyUI video backend and local media tools must also be available to that environment. It is not a plugin for the Claude.ai chat website and does not supply GPU compute.
 
 ## Publishing
 
