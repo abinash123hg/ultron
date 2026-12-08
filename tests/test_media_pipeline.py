@@ -13,7 +13,7 @@ FACTS TO VERIFY:
 Check the official source."""
         self.assertEqual(
             extract_hindi_voiceover(script),
-            "यह नया एआई टूल काम को आसान बनाता है। इसे आज़माकर देखें."
+            "यह नया एआई टूल काम को आसान बनाता है। इसे आज़माकर देखें।"
         )
 
     def test_missing_hindi_voiceover_is_rejected(self):
