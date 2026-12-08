@@ -1,8 +1,8 @@
 ---
 name: ultron-create-short
-description: Create a source-grounded technology Short using ULTRON's local models, ComfyUI video workflow, Hindi narration and captions.
+description: Create a source-grounded technology Short using ULTRON's available video backend, Hindi narration and captions.
 ---
 
 Create one short video about: $ARGUMENTS
 
-Follow the ultron-ai-video and ultron-daily-shorts skills. Check model availability first. If the actual local video model is missing or incompatible with the machine, stop and report the blocker rather than making a fake AI-video claim. Keep the result local for review; do not publish.
+Follow the ultron-ai-video and ultron-daily-shorts skills. First identify the current execution environment and test the configured ComfyUI backend from that environment. If the real video model, workflow, Hindi voice or FFmpeg is unavailable, report the exact blocker and do not create a fake AI-video result. Keep the finished MP4 local for review; do not publish without explicit approval.
