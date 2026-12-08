@@ -72,22 +72,22 @@ def render_short(script: str, title: str, output_file: str | Path, *,
         duration = _duration(str(ffprobe), wav)
         srt.write_text(build_srt(title, narration, duration), encoding="utf-8-sig")
         subpath = str(srt).replace("\\", "/").replace(":", r"\:")
-        subfilter = f"subtitles='{subpath}':force_style='FontName=Arial,FontSize=22,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BorderStyle=1,Outline=2,Shadow=1,MarginV=170'"
+        subfilter = f"subtitles='{subpath}':force_style='FontName=Arial,FontSize=18,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BorderStyle=1,Outline=2,Shadow=1,MarginV=170'"
         if background_video and Path(background_video).is_file():
             command = [str(ffmpeg), "-y", "-stream_loop", "-1", "-i", str(Path(background_video).resolve()),
                 "-i", str(wav), "-t", f"{duration:.2f}", "-vf",
-                f"scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,{subfilter}",
-                "-map", "0:v:0", "-map", "1:a:0", "-c:v", "libx264", "-preset", "ultrafast",
-                "-pix_fmt", "yuv420p", "-r", "30", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(destination)]
+                f"scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,{subfilter}",
+                "-map", "0:v:0", "-map", "1:a:0", "-c:v", "libx264", "-preset", "ultrafast", "-threads", "2", "-filter_threads", "1",
+                "-pix_fmt", "yuv420p", "-r", "24", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(destination)]
         else:
             command = [str(ffmpeg), "-y", "-f", "lavfi", "-i",
                 f"color=c=0x101820:s=1080x1920:r=30:d={duration:.2f}", "-i", str(wav),
                 "-vf", f"drawgrid=width=100:height=100:thickness=1:color=white@0.06,{subfilter}",
                 "-map", "0:v:0", "-map", "1:a:0", "-shortest", "-c:v", "libx264",
-                "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-r", "30",
+                "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-r", "24",
                 "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(destination)]
         _run(command)
     if not destination.exists() or destination.stat().st_size < 1024:
         raise RuntimeError("FFmpeg completed but no valid MP4 was produced.")
     return {"video_path": str(destination), "voiceover": narration, "duration_seconds": round(duration, 2),
-            "size_bytes": destination.stat().st_size, "format": "mp4", "resolution": "1080x1920"}
+            "size_bytes": destination.stat().st_size, "format": "mp4", "resolution": "720x1280"}
