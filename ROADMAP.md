@@ -1,32 +1,30 @@
 # ULTRON Roadmap
 
-## Implemented foundation
+## Implemented code
 - [x] Local dashboard, SQLite and RSS research
 - [x] Optional Ollama script generation
 - [x] Windows daily task scheduling
 - [x] Hindi narration adapter using Piper
-- [x] Vertical MP4 renderer and timed SRT captions using FFmpeg
-- [x] Studio UI for draft selection, rendering and approval
-- [x] YouTube Data API OAuth upload adapter
-- [x] Instagram Graph API Reels adapter with public HTTPS media URL requirement
-- [x] Offline allowlisted voice command router and Vosk listener
-- [x] GitHub Actions tests
+- [x] Vertical MP4 renderer and timed captions using FFmpeg
+- [x] Local ComfyUI API adapter for genuine video-diffusion workflows
+- [x] Daily and Studio routes can select the ComfyUI backend
+- [x] Video Studio review/approval UI
+- [x] YouTube OAuth and Instagram Graph API adapters
+- [x] Offline allowlisted voice command router
+- [x] Claude Code plugin manifest, skills, commands and media agent
 
-## Remaining deployment requirements
-- [ ] Install FFmpeg and Piper on the user's Windows PC
-- [ ] Download a Hindi Piper ONNX voice model and review its license
-- [ ] Configure Google OAuth Desktop credentials for YouTube
-- [ ] Configure Meta app permissions and HTTPS media hosting for Instagram
-- [ ] Run full end-to-end tests on the user's PC with actual local models
+## Still requires local setup and end-to-end validation
+- [ ] Install ComfyUI and a video-generation model compatible with the actual NVIDIA GPU/VRAM
+- [ ] Export a real ComfyUI API workflow and configure prompt-node IDs
+- [ ] Install FFmpeg, Piper and a licensed Hindi voice model
+- [ ] Configure YouTube OAuth and Instagram professional-account publishing
+- [ ] Run end-to-end video generation on the user's Windows PC
 
-## Hardware constraints
-
-Target: Windows with 8 GB RAM and less than 10 GB free disk. Keep model files optional and outside Git. Do not bundle large models. Use local voice synthesis and FFmpeg instead of a large text-to-video model.
+## Hardware
+Target PC: 8 GB RAM, NVIDIA GPU (exact model/VRAM unknown), less than 10 GB free disk. Do not bundle model weights. Modern video-diffusion model packs may exceed the available disk and memory. Do not promise a specific model will run until GPU/VRAM is identified.
 
 ## Safety and rights
-
-- No paid AI inference APIs.
-- No credential scraping or browser-cookie extraction.
-- No platform-rule bypass or fake engagement.
-- Public posting requires explicit per-video approval.
-- No unlicensed music, footage, images or voice models.
+- No paid AI inference APIs for local generation.
+- No credential scraping or platform-rule bypass.
+- Public publishing requires explicit per-video approval.
+- Use only properly licensed model weights, footage, voice and music.
