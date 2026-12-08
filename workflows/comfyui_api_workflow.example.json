@@ -1,0 +1,5 @@
+# Export a ComfyUI workflow using "Save (API Format)" and save it as this file.
+# Replace the prompt node IDs/input names in .env.example to match your workflow.
+{
+  "NOTE": "This is a configuration placeholder, not a runnable workflow. Export a real API-format workflow from ComfyUI."
+}
