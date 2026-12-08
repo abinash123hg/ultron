@@ -4,6 +4,7 @@ import json
 import os
 import sqlite3
 import sys
+from contextlib import contextmanager
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -44,11 +45,20 @@ DEFAULT_FEEDS = [
 def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
-def db() -> sqlite3.Connection:
+@contextmanager
+def db():
+    """Yield a database connection and always close it after the transaction."""
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
-    return conn
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 def init_db() -> None:
     with db() as conn:
