@@ -13,6 +13,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
+from media_pipeline import render_short
+from publishing import upload_youtube, publish_instagram_reel
+
 ROOT = Path(__file__).resolve().parent
 
 def load_env_file() -> None:
@@ -82,6 +85,15 @@ def init_db() -> None:
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             kind TEXT NOT NULL,
             message TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        )""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS videos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            draft_id INTEGER NOT NULL,
+            video_path TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'rendered',
+            approved INTEGER NOT NULL DEFAULT 0,
+            platform_result TEXT,
             created_at TEXT NOT NULL
         )""")
 
@@ -171,7 +183,8 @@ def snapshot() -> dict:
         items = [dict(r) for r in conn.execute("SELECT * FROM items ORDER BY id DESC LIMIT 12")]
         drafts = [dict(r) for r in conn.execute("SELECT id,topic,status,created_at FROM drafts ORDER BY id DESC LIMIT 8")]
         events = [dict(r) for r in conn.execute("SELECT * FROM events ORDER BY id DESC LIMIT 10")]
-    return {"items": items, "drafts": drafts, "events": events, "ollama_model": OLLAMA_MODEL}
+        videos = [dict(r) for r in conn.execute("SELECT * FROM videos ORDER BY id DESC LIMIT 12")]
+    return {"items": items, "drafts": drafts, "events": events, "videos": videos, "ollama_model": OLLAMA_MODEL}
 
 HTML = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -226,6 +239,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, HTML.encode(), "text/html; charset=utf-8")
         elif path == "/api/status":
             self._send(200, json.dumps(snapshot()).encode(), "application/json")
+        elif path == "/studio":
+            self._send(200, (ROOT / "studio.html").read_bytes(), "text/html; charset=utf-8")
         else:
             self._send(404, b'{"error":"Not found"}', "application/json")
 
@@ -241,6 +256,71 @@ class Handler(BaseHTTPRequestHandler):
                 if not topic:
                     raise ValueError("Topic is required")
                 result = create_draft(topic)
+            elif path == "/api/produce":
+                draft_id = int(body.get("draft_id", 0))
+                with db() as conn:
+                    draft = conn.execute("SELECT * FROM drafts WHERE id=?", (draft_id,)).fetchone()
+                if not draft:
+                    raise ValueError("Draft not found")
+                stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+                output_file = OUTPUT_DIR / f"ultron-{draft_id}-{stamp}.mp4"
+                rendered = render_short(
+                    draft["script"], draft["topic"], output_file,
+                    piper_exe=os.getenv("PIPER_EXE", "piper"),
+                    piper_model=os.getenv("PIPER_MODEL", ""),
+                    ffmpeg_exe=os.getenv("FFMPEG_EXE", "ffmpeg"),
+                    ffprobe_exe=os.getenv("FFPROBE_EXE", "ffprobe"),
+                    background_video=os.getenv("ULTRON_BACKGROUND_VIDEO", ""),
+                )
+                with db() as conn:
+                    cur = conn.execute(
+                        "INSERT INTO videos(draft_id,video_path,status,created_at) VALUES(?,?,?,?)",
+                        (draft_id, rendered["video_path"], "rendered", now()),
+                    )
+                    video_id = cur.lastrowid
+                log_event("render", f"Rendered video #{video_id} from draft #{draft_id}")
+                result = {"id": video_id, **rendered}
+            elif path == "/api/approve":
+                video_id = int(body.get("video_id", 0))
+                with db() as conn:
+                    cur = conn.execute("UPDATE videos SET approved=1,status='approved' WHERE id=?", (video_id,))
+                if not cur.rowcount:
+                    raise ValueError("Video not found")
+                log_event("approval", f"Approved video #{video_id} for platform upload")
+                result = {"video_id": video_id, "message": "Video approved for publishing."}
+            elif path == "/api/publish/youtube":
+                video_id = int(body.get("video_id", 0))
+                with db() as conn:
+                    video = conn.execute("SELECT * FROM videos WHERE id=?", (video_id,)).fetchone()
+                    draft = conn.execute("SELECT topic FROM drafts WHERE id=?", (video["draft_id"],)).fetchone() if video else None
+                if not video or not video["approved"]:
+                    raise ValueError("Approve this video before uploading.")
+                result = upload_youtube(
+                    video["video_path"], str(body.get("title") or draft["topic"]),
+                    str(body.get("description", "")), privacy_status=str(body.get("privacy_status", "private")),
+                    client_secrets=os.getenv("YOUTUBE_CLIENT_SECRETS", "client_secrets.json"),
+                    token_file=os.getenv("YOUTUBE_TOKEN_FILE", "data/youtube_token.json"),
+                )
+                with db() as conn:
+                    conn.execute("UPDATE videos SET status='youtube_uploaded',platform_result=? WHERE id=?",
+                                 (json.dumps(result), video_id))
+                log_event("youtube", f"Uploaded approved video #{video_id}")
+            elif path == "/api/publish/instagram":
+                video_id = int(body.get("video_id", 0))
+                with db() as conn:
+                    video = conn.execute("SELECT * FROM videos WHERE id=?", (video_id,)).fetchone()
+                if not video or not video["approved"]:
+                    raise ValueError("Approve this video before publishing.")
+                result = publish_instagram_reel(
+                    str(body.get("video_url", "")), str(body.get("caption", "")),
+                    ig_user_id=os.getenv("INSTAGRAM_USER_ID", ""),
+                    access_token=os.getenv("INSTAGRAM_ACCESS_TOKEN", ""),
+                    api_version=os.getenv("INSTAGRAM_API_VERSION", "v23.0"),
+                )
+                with db() as conn:
+                    conn.execute("UPDATE videos SET status='instagram_published',platform_result=? WHERE id=?",
+                                 (json.dumps(result), video_id))
+                log_event("instagram", f"Published approved video #{video_id} as an Instagram Reel")
             else:
                 self._send(404, b'{"error":"Not found"}', "application/json")
                 return
