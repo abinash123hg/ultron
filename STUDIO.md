@@ -1,25 +1,35 @@
 # ULTRON Studio
 
-## Hindi narration and MP4 generation
+## Local video diffusion backend
 
-Install FFmpeg and Piper locally. Download a Hindi Piper voice model and review its model card/license. Piper needs an ONNX model and matching .onnx.json configuration.
+ULTRON can generate the visual clip through a local ComfyUI server and then add Hindi narration/captions using Piper and FFmpeg.
 
-Set PIPER_EXE, PIPER_MODEL, FFMPEG_EXE and FFPROBE_EXE in .env. An optional user-owned vertical background video can be configured with ULTRON_BACKGROUND_VIDEO. Without it, ULTRON renders a generated grid background. Music is not bundled.
+- Set `ULTRON_VIDEO_BACKEND=comfyui`.
+- Start ComfyUI at the configured `COMFYUI_URL` (default `http://127.0.0.1:8188`).
+- Export a genuine video workflow with **Save (API Format)** to `workflows/comfyui_api_workflow.json`.
+- Set `COMFYUI_PROMPT_NODE_ID` and `COMFYUI_PROMPT_INPUT` in `.env`.
+- Optionally set the negative prompt node ID/input.
+- ULTRON queues the workflow through `POST /prompt`, polls local history, downloads the generated video from `/view`, and passes it to the existing Piper/FFmpeg pipeline.
+- The workflow must produce a video output node. Image-only workflows are not treated as video generation.
 
-The Studio workflow extracts a HINDI VOICEOVER section, generates WAV narration locally, creates timed SRT captions, then renders a 1080x1920 H.264/AAC MP4 under output/.
+The checked-in `workflows/comfyui_api_workflow.example.json` is a placeholder to explain the expected setup; it is not a runnable workflow. Export your own compatible workflow.
 
-## Offline voice commands
+## Resource constraints
 
-Optional packages: pip install vosk sounddevice. Download a Vosk Hindi or English model and set VOSK_MODEL_PATH. The command router accepts only a fixed allowlist and never executes arbitrary spoken shell text.
+No video model is bundled. Check GPU model, dedicated VRAM, available system RAM and disk before downloading weights. 8 GB system RAM and less than 10 GB free disk may be insufficient for current video diffusion models. ULTRON must report a missing/incompatible model rather than pretending a static background is AI-generated video.
+
+## Hindi narration
+
+Install Piper and FFmpeg locally. Configure `PIPER_EXE`, `PIPER_MODEL`, `FFMPEG_EXE` and `FFPROBE_EXE`. Model licensing is the user's responsibility.
 
 ## YouTube
 
-Enable YouTube Data API v3 in a Google Cloud project, create Desktop OAuth credentials, and save the downloaded JSON as client_secrets.json in the repository root (ignored by Git). Install optional packages from requirements-publishing.txt. First upload opens Google's OAuth consent in the browser; the refresh token stays under data/. Default upload privacy is private. Public visibility requires an explicit per-video approval.
+Enable YouTube Data API v3, create Desktop OAuth credentials and save the downloaded JSON as `client_secrets.json` (ignored by Git). Install optional packages from `requirements-publishing.txt`. Uploads default to private.
 
 ## Instagram Reels
 
-Instagram Graph API publishing requires an eligible professional account, Meta app permissions, and an HTTPS video URL accessible to Meta. A local MP4 path or localhost URL is not fetchable by Meta. Configure INSTAGRAM_USER_ID and INSTAGRAM_ACCESS_TOKEN only after arranging an authorized HTTPS media host. ULTRON will not expose your PC or upload local files to an unknown host.
+Requires an eligible professional account, Meta app permissions and an HTTPS MP4 URL reachable by Meta. A local path or localhost URL is not fetchable by Meta.
 
-## Safety and account security
+## Claude Code plugin
 
-Publishing requires a per-video approval record. Keep OAuth tokens and client secrets out of Git. Platform account age, eligibility and developer requirements still apply. Use only media and voices with licenses that allow your intended use.
+Run `claude --plugin-dir .` from the repository root. Skills are in `skills/`, slash commands in `commands/`, and the specialist agent in `agents/`. The plugin works with Claude Code, not as an installable extension inside the Claude.ai chat UI.
