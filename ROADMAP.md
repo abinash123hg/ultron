@@ -1,36 +1,32 @@
 # ULTRON Roadmap
 
-## Phase 1 — Local foundation
-- [x] Local-only dashboard bound to loopback by default
-- [x] SQLite task and research storage
-- [x] RSS topic discovery
-- [x] Optional local Ollama script generation
-- [x] No paid inference API dependency
+## Implemented foundation
+- [x] Local dashboard, SQLite and RSS research
+- [x] Optional Ollama script generation
+- [x] Windows daily task scheduling
+- [x] Hindi narration adapter using Piper
+- [x] Vertical MP4 renderer and timed SRT captions using FFmpeg
+- [x] Studio UI for draft selection, rendering and approval
+- [x] YouTube Data API OAuth upload adapter
+- [x] Instagram Graph API Reels adapter with public HTTPS media URL requirement
+- [x] Offline allowlisted voice command router and Vosk listener
+- [x] GitHub Actions tests
 
-## Phase 2 — Production
-- [ ] Piper Hindi narration adapter with model/license checks
-- [ ] FFmpeg vertical video renderer and caption templates
-- [ ] Local media library with attribution/license notes
-- [ ] Automated quality checks and preview workflow
-
-## Phase 3 — Scheduling
-- [ ] Daily Windows Task Scheduler integration
-- [ ] Retry policy, logs, and duplicate-topic prevention
-- [ ] Configurable publishing calendar
-
-## Phase 4 — Official publishing
-- [ ] YouTube Data API OAuth integration
-- [ ] Instagram Graph API integration for eligible professional accounts
-- [ ] Explicit account-owner consent and credential validation
-- [ ] Dry-run mode, upload status, and failure recovery
+## Remaining deployment requirements
+- [ ] Install FFmpeg and Piper on the user's Windows PC
+- [ ] Download a Hindi Piper ONNX voice model and review its license
+- [ ] Configure Google OAuth Desktop credentials for YouTube
+- [ ] Configure Meta app permissions and HTTPS media hosting for Instagram
+- [ ] Run full end-to-end tests on the user's PC with actual local models
 
 ## Hardware constraints
 
-The initial target is Windows with 8 GB RAM and less than 10 GB free disk. Keep the base install small, avoid bundling models, and download only one small local model when storage is confirmed. Video generation should use FFmpeg and user-owned/licensed media rather than a large local text-to-video model.
+Target: Windows with 8 GB RAM and less than 10 GB free disk. Keep model files optional and outside Git. Do not bundle large models. Use local voice synthesis and FFmpeg instead of a large text-to-video model.
 
-## Non-goals
+## Safety and rights
 
-- No paid AI inference APIs
-- No credential scraping or browser-cookie extraction
-- No platform-rule bypass or fake engagement
-- No automatic use of unlicensed music, footage, or images
+- No paid AI inference APIs.
+- No credential scraping or browser-cookie extraction.
+- No platform-rule bypass or fake engagement.
+- Public posting requires explicit per-video approval.
+- No unlicensed music, footage, images or voice models.
