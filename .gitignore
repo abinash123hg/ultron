@@ -8,3 +8,10 @@ temp/
 *.sqlite3
 *.db
 *.log
+client_secrets.json
+token.json
+*_token.json
+*.onnx
+*.onnx.json
+voices/
+models/
