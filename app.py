@@ -14,6 +14,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from media_pipeline import render_short
+from comfyui_video import generate_and_render_short
 from publishing import upload_youtube, publish_instagram_reel
 
 ROOT = Path(__file__).resolve().parent
@@ -264,14 +265,34 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Draft not found")
                 stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
                 output_file = OUTPUT_DIR / f"ultron-{draft_id}-{stamp}.mp4"
-                rendered = render_short(
-                    draft["script"], draft["topic"], output_file,
-                    piper_exe=os.getenv("PIPER_EXE", "piper"),
-                    piper_model=os.getenv("PIPER_MODEL", ""),
-                    ffmpeg_exe=os.getenv("FFMPEG_EXE", "ffmpeg"),
-                    ffprobe_exe=os.getenv("FFPROBE_EXE", "ffprobe"),
-                    background_video=os.getenv("ULTRON_BACKGROUND_VIDEO", ""),
-                )
+                backend = os.getenv("ULTRON_VIDEO_BACKEND", "template").lower()
+                render_args = {
+                    "piper_exe": os.getenv("PIPER_EXE", "piper"),
+                    "piper_model": os.getenv("PIPER_MODEL", ""),
+                    "ffmpeg_exe": os.getenv("FFMPEG_EXE", "ffmpeg"),
+                    "ffprobe_exe": os.getenv("FFPROBE_EXE", "ffprobe"),
+                }
+                if backend == "comfyui":
+                    rendered = generate_and_render_short(
+                        draft["script"], draft["topic"], output_file,
+                        workflow_path=os.getenv("COMFYUI_WORKFLOW", "workflows/comfyui_api_workflow.json"),
+                        base_url=os.getenv("COMFYUI_URL", "http://127.0.0.1:8188"),
+                        prompt_node_id=os.getenv("COMFYUI_PROMPT_NODE_ID", ""),
+                        prompt_input=os.getenv("COMFYUI_PROMPT_INPUT", "text"),
+                        negative_prompt_node_id=os.getenv("COMFYUI_NEGATIVE_PROMPT_NODE_ID", ""),
+                        negative_prompt_input=os.getenv("COMFYUI_NEGATIVE_PROMPT_INPUT", "text"),
+                        timeout_seconds=int(os.getenv("COMFYUI_TIMEOUT_SECONDS", "1800")),
+                        clip_dir=OUTPUT_DIR / "generated-clips",
+                        **render_args,
+                    )
+                elif backend == "template":
+                    rendered = render_short(
+                        draft["script"], draft["topic"], output_file,
+                        background_video=os.getenv("ULTRON_BACKGROUND_VIDEO", ""),
+                        **render_args,
+                    )
+                else:
+                    raise ValueError("ULTRON_VIDEO_BACKEND must be 'comfyui' or 'template'.")
                 with db() as conn:
                     cur = conn.execute(
                         "INSERT INTO videos(draft_id,video_path,status,created_at) VALUES(?,?,?,?)",
@@ -360,14 +381,32 @@ def daily_run() -> int:
     if piper_model and Path(piper_model).is_file():
         try:
             video_path = OUTPUT_DIR / f"ultron-daily-{stamp}.mp4"
-            rendered = render_short(
-                draft["script"], draft["topic"], video_path,
-                piper_exe=os.getenv("PIPER_EXE", "piper"),
-                piper_model=piper_model,
-                ffmpeg_exe=os.getenv("FFMPEG_EXE", "ffmpeg"),
-                ffprobe_exe=os.getenv("FFPROBE_EXE", "ffprobe"),
-                background_video=os.getenv("ULTRON_BACKGROUND_VIDEO", ""),
-            )
+            backend = os.getenv("ULTRON_VIDEO_BACKEND", "template").lower()
+            render_args = {
+                "piper_exe": os.getenv("PIPER_EXE", "piper"),
+                "piper_model": piper_model,
+                "ffmpeg_exe": os.getenv("FFMPEG_EXE", "ffmpeg"),
+                "ffprobe_exe": os.getenv("FFPROBE_EXE", "ffprobe"),
+            }
+            if backend == "comfyui":
+                rendered = generate_and_render_short(
+                    draft["script"], draft["topic"], video_path,
+                    workflow_path=os.getenv("COMFYUI_WORKFLOW", "workflows/comfyui_api_workflow.json"),
+                    base_url=os.getenv("COMFYUI_URL", "http://127.0.0.1:8188"),
+                    prompt_node_id=os.getenv("COMFYUI_PROMPT_NODE_ID", ""),
+                    prompt_input=os.getenv("COMFYUI_PROMPT_INPUT", "text"),
+                    negative_prompt_node_id=os.getenv("COMFYUI_NEGATIVE_PROMPT_NODE_ID", ""),
+                    negative_prompt_input=os.getenv("COMFYUI_NEGATIVE_PROMPT_INPUT", "text"),
+                    timeout_seconds=int(os.getenv("COMFYUI_TIMEOUT_SECONDS", "1800")),
+                    clip_dir=OUTPUT_DIR / "generated-clips",
+                    **render_args,
+                )
+            else:
+                rendered = render_short(
+                    draft["script"], draft["topic"], video_path,
+                    background_video=os.getenv("ULTRON_BACKGROUND_VIDEO", ""),
+                    **render_args,
+                )
             with db() as conn:
                 conn.execute(
                     "INSERT INTO videos(draft_id,video_path,status,created_at) VALUES(?,?,?,?)",
