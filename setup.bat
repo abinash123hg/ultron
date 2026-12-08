@@ -13,7 +13,6 @@ if not exist ".venv\Scripts\python.exe" (
   if errorlevel 1 exit /b 1
 )
 call ".venv\Scripts\activate.bat"
-python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 if not exist ".env" copy ".env.example" ".env" >nul
 if not exist "data" mkdir data
