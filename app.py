@@ -356,7 +356,28 @@ def daily_run() -> int:
         encoding="utf-8",
     )
     print(f"Draft saved locally: {output}")
-    print("This daily job creates a draft only. It does not publish.")
+    piper_model = os.getenv("PIPER_MODEL", "")
+    if piper_model and Path(piper_model).is_file():
+        try:
+            video_path = OUTPUT_DIR / f"ultron-daily-{stamp}.mp4"
+            rendered = render_short(
+                draft["script"], draft["topic"], video_path,
+                piper_exe=os.getenv("PIPER_EXE", "piper"),
+                piper_model=piper_model,
+                ffmpeg_exe=os.getenv("FFMPEG_EXE", "ffmpeg"),
+                ffprobe_exe=os.getenv("FFPROBE_EXE", "ffprobe"),
+                background_video=os.getenv("ULTRON_BACKGROUND_VIDEO", ""),
+            )
+            with db() as conn:
+                conn.execute(
+                    "INSERT INTO videos(draft_id,video_path,status,created_at) VALUES(?,?,?,?)",
+                    (draft["id"], rendered["video_path"], "rendered_pending_review", now()),
+                )
+            log_event("render", f"Daily video rendered: {rendered['video_path']}")
+            print(f"MP4 ready for review: {rendered['video_path']}")
+        except Exception as exc:
+            print(f"Video rendering skipped: {exc}")
+    print("Daily automation creates local drafts/videos only; it does not publish.")
     return 0
 
 def main() -> None:
