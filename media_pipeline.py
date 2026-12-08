@@ -81,10 +81,10 @@ def render_short(script: str, title: str, output_file: str | Path, *,
                 "-pix_fmt", "yuv420p", "-r", "24", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(destination)]
         else:
             command = [str(ffmpeg), "-y", "-f", "lavfi", "-i",
-                f"color=c=0x101820:s=1080x1920:r=30:d={duration:.2f}", "-i", str(wav),
+                f"color=c=0x101820:s=720x1280:r=24:d={duration:.2f}", "-i", str(wav),
                 "-vf", f"drawgrid=width=100:height=100:thickness=1:color=white@0.06,{subfilter}",
                 "-map", "0:v:0", "-map", "1:a:0", "-shortest", "-c:v", "libx264",
-                "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-r", "24",
+                "-preset", "ultrafast", "-threads", "2", "-filter_threads", "1", "-pix_fmt", "yuv420p", "-r", "24",
                 "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(destination)]
         _run(command)
     if not destination.exists() or destination.stat().st_size < 1024:
