@@ -206,7 +206,7 @@ input{width:100%;background:#080d13;color:#edf1f7;border:1px solid #334151;borde
 </style></head><body><main>
 <div class="top"><div><h1>ULTRON</h1><div class="muted">LOCAL PERSONAL ASSISTANT · DAILY CONTENT WORKFLOW</div></div><span class="pill">LOCALHOST ONLY · NO PAID AI API</span></div>
 <section class="hero"><h2>Your local command center</h2><div class="muted">Research technology stories, draft a short with your local model, and keep every output on this PC.</div><p class="small">Model: <b id="model">checking…</b> · Publishing: disabled until official account authorization is configured.</p>
-<div class="actions"><button onclick="runResearch()">Research topics</button><button class="secondary" onclick="refresh()">Refresh dashboard</button></div></section>
+<div class="actions"><button onclick="runResearch()">Research topics</button><button class="secondary" onclick="refresh()">Refresh dashboard</button><a href="/studio" style="display:inline-block;padding:11px 15px;border:1px solid #344454;border-radius:9px;color:#dce6f0;text-decoration:none">Open Video Studio</a></div></section>
 <div class="grid"><section class="panel"><h3>Generate a video script</h3><div class="muted">Uses researched source links and your local Ollama model.</div><input id="topic" placeholder="e.g. useful free AI tools"><div class="actions"><button onclick="generate()">Generate script</button></div><div id="result" class="status"></div></section>
 <section class="panel"><h3>Recent research</h3><div id="items" class="small">No stories yet. Run research.</div></section>
 <section class="panel"><h3>Draft history</h3><div id="drafts" class="small">No drafts yet.</div></section>
