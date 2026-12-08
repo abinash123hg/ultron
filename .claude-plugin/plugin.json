@@ -1,0 +1,18 @@
+{
+  "name": "ultron-local-media",
+  "version": "1.0.0",
+  "description": "Local-first ULTRON workflows for AI video generation, Hindi narration, daily Shorts and safe publishing.",
+  "author": {
+    "name": "ULTRON contributors"
+  },
+  "repository": "https://github.com/abinash123hg/ultron",
+  "license": "MIT",
+  "keywords": [
+    "ultron",
+    "local-ai",
+    "comfyui",
+    "video-generation",
+    "shorts",
+    "hindi-tts"
+  ]
+}
