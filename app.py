@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
-import threading
+import sys
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -13,6 +13,19 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parent
+
+def load_env_file() -> None:
+    env_path = ROOT / ".env"
+    if not env_path.exists():
+        return
+    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+load_env_file()
 DATA_DIR = ROOT / os.getenv("ULTRON_DATA_DIR", "data")
 OUTPUT_DIR = ROOT / os.getenv("ULTRON_OUTPUT_DIR", "output")
 DB_PATH = DATA_DIR / "ultron.sqlite3"
@@ -230,7 +243,35 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt: str, *args) -> None:
         print(f"[ULTRON] {self.address_string()} - {fmt % args}")
 
+def daily_run() -> int:
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    init_db()
+    result = research()
+    with db() as conn:
+        row = conn.execute("SELECT title FROM items ORDER BY id DESC LIMIT 1").fetchone()
+    if not row:
+        print("No RSS stories found; check feed connectivity.")
+        return 1
+    try:
+        draft = create_draft(row["title"])
+    except Exception as exc:
+        print(f"Research completed, but local script generation failed: {exc}")
+        return 1
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    output = OUTPUT_DIR / f"daily-script-{stamp}.md"
+    output.write_text(
+        f"# {draft['topic']}\\n\\n{draft['script']}\\n\\n"
+        f"Research items added: {result['added']}\\n",
+        encoding="utf-8",
+    )
+    print(f"Draft saved locally: {output}")
+    print("This daily job creates a draft only. It does not publish.")
+    return 0
+
 def main() -> None:
+    if "--daily" in sys.argv:
+        raise SystemExit(daily_run())
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     init_db()
